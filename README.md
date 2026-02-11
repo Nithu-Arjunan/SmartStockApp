@@ -130,9 +130,7 @@ BIGQUERY_DATASET=your_bigquery_dataset_name
 BIGQUERY_TABLE=your_bigquery_table_name
 ```
 
-4.Start the FastAPI server:
-```bash
-uvicorn main:app --reload
+
 ```
 ### Run the Application
 
