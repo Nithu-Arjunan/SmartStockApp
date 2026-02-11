@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stock Trend Test UI</title>
+</head>
+<body style="font-family: Arial; margin: 40px;">
+
+    <h2>Test Stock Trend (Local API)</h2>
+
+    <input id="stock" value="INFY" placeholder="Enter stock symbol" />
+    <button onclick="fetchTrend()">Get Trend</button>
+
+    <h3>Agent Response:</h3>
+    <div id="agent" style="padding: 10px; border: 1px solid #ccc;"></div>
+
+    <h3>Graph:</h3>
+    <img id="graph" style="max-width: 700px; border: 1px solid black;" />
+
+<script>
+// async function fetchTrend() {
+//     const symbol = document.getElementById("stock").value;
+
+//     // 1. First call your Agent (or mock it)
+//     document.getElementById("agent").innerText =
+//         "📌 Trend analysis for " + symbol + " is being generated...";
+
+//     // 2. Then fetch graph
+// //     const response = await fetch(
+// //   `http://127.0.0.1:8000/stock-history?symbol=INFY`);
+// //     const data = await response.json();
+
+//     // const response = await fetch(
+//     // `https://8000-cs-250789816200-default.cs-europe-west4-pear.cloudshell.dev/stock-history?symbol=${symbol}`
+//     // );
+//     const response = await fetch(
+//     `https://8000-cs-250789816200-default.cs-europe-west4-pear.cloudshell.dev/stock-history?symbol=${symbol}`,
+//     { mode: "cors" }
+// );
+//     const blob = await response.blob();
+//     document.getElementById("graph").src = URL.createObjectURL(blob);
+
+
+//     if (data.image_base64) {
+//         document.getElementById("graph").src =
+//             `data:image/png;base64,${data.image_base64}`;
+//     }
+// }
+
+async function fetchTrend() {
+    const symbol = document.getElementById("stock").value;
+
+    document.getElementById("agent").innerText =
+        "📌 Trend analysis for " + symbol + " is being generated...";
+
+    const response = await fetch(
+        `https://8000-cs-250789816200-default.cs-europe-west4-pear.cloudshell.dev/stock-history?symbol=${symbol}`
+    );
+
+    if (!response.ok) {
+        document.getElementById("agent").innerText = "❌ Failed to load image";
+        return;
+    }
+
+    const blob = await response.blob();
+    document.getElementById("graph").src = URL.createObjectURL(blob);
+}
+</script>
+
+</body>
+</html>

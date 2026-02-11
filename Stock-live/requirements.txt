@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+jugaad-data
+pydantic
+python-multipart
+python-dateutil
+pandas
+matplotlib
+jinja2
+
