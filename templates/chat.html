@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Smart Agent Chat — SSA</title>
+<style>
+:root{
+  --soft-1:#1e3a8a; --soft-2:#2563eb; --soft-3:#60a5fa;
+  --card-bg:rgba(255,255,255,0.04);
+  --muted:rgba(230,245,255,0.7);
+  --accent:#7cc0ff; --glass:rgba(255,255,255,0.03);
+  --max-width:1200px;
+}
+*{box-sizing:border-box}
+html,body{
+  height:100%; margin:0; font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+  color:#eaf6ff;
+  background: #3162ac; 
+  background-size: cover;
+  background-attachment: scroll;  
+  backdrop-filter: blur(6px);
+  border:1px solid rgba(255,255,255,0.06);
+}
+
+.main-layout {
+    display: flex;
+    justify-content: flex-start;
+    gap: 20px;
+    max-width: 1400px; /* increase overall width */
+    margin: 0 auto; /* center on screen */
+    width: 100%;
+}
+.chat-container {
+    flex: 1;
+}
+
+.side-card {
+    flex: 0 0 180px; /* left and right panels */
+    min-width: 180px;
+    max-width: 200px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    border-radius: 20px;
+    padding: 12px;
+    width: 330px;
+    height: auto;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+}
+.side-title {
+    color: white;
+    font-size: 18px;
+    margin-bottom: 12px;
+}
+.wrap{max-width:var(--max-width); margin:18px auto; padding:14px; display:flex; flex-direction:column; gap:14px;}
+
+.topnav{
+  position: sticky; top:0; display:flex; align-items:center; gap:12px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+  border-radius:12px; padding:8px 10px; box-shadow:0 6px 18px rgba(2,6,23,0.25); backdrop-filter: blur(6px);
+}
+.brand{display:flex; align-items:center; gap:10px; padding-left:6px}
+.logo{width:40px; height:40px; border-radius:8px; background: linear-gradient(135deg,#60a5fa,#7c3aed); display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; font-size:14px; box-shadow:0 6px 18px rgba(0,0,0,0.2);}
+.title{font-weight:600; color:#fff; font-size:16px}
+.nav-spacer{flex:1}
+.tabs{display:flex; gap:6px; align-items:center; background: rgba(255,255,255,0.02); padding:6px; border-radius:10px;}
+.tab{display:flex; gap:6px; align-items:center; padding:8px 12px; border-radius:8px; cursor:pointer; color:var(--muted); font-size:13px; transition:0.18s ease;}
+.tab:hover{background:rgba(255,255,255,0.06); color:#fff;}
+.tab.active{background:linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03)); color:#fff; box-shadow:0 6px 14px rgba(2,6,23,0.25);}
+
+/* layout */
+.main{display:flex; gap:14px; min-height:72vh;}
+/*.left-spacer{width:0; display:flex; align-items:flex-start; justify-content:center;flex:0;}*/
+.left-pane-graphs {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+.graph-card {
+    background: rgba(255,255,255,0.12);
+    padding: 10px;
+    border-radius: 16px;
+    box-shadow: 0px 2px 10px rgba(0,0,0,0.2);
+}
+
+
+.graph-card img {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+}
+
+/* make chat area wider so typing feels roomy */
+.chat-area{flex:12; display:flex; flex-direction:column; gap:12px; background:var(--card-bg); border-radius:14px; padding:16px; box-shadow:0 10px 30px rgba(2,6,23,0.35); min-height:72vh;}
+.chat-header{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.chat-title{font-weight:700; font-size:18px; color:#f3fbff}
+.chat-sub{font-size:13px; color:var(--muted)}
+.chat-container {
+    flex: 1 1 auto; 
+    min-width: 600px;
+    margin: 0;
+    padding: 25px;
+    background: rgba(255,255,255,0.10);
+    border-radius: 25px;
+    box-shadow: 0px 4px 25px rgba(0,0,0,0.25);
+}
+
+/* messages */
+.messages{flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:12px; border-radius:10px; background: rgba(255, 255, 255, 0.1);color:#0f172a;}
+.label{font-size:12px; color:var(--muted); margin-bottom:4px}
+.msg{max-width:92%; padding:12px 14px; border-radius:12px; line-height:1.35; word-break:break-word; box-shadow:0 6px 20px rgba(2,6,23,0.25);}
+.msg.user{align-self:flex-end; background: linear-gradient(180deg,#e6f3ff,#d9ecff); color:#082033; border-bottom-right-radius:6px;}
+.msg.agent{align-self:flex-start; background: linear-gradient(180deg, #e6f3ff,#d9ecff); color:#082033; border-left:4px solid var(--accent);}
+.msg.agent canvas {width: 100%; max-width: 400px; border-radius: 8px; background: rgba(255,255,255,0.05); }
+.msg.agent img {box-shadow: 0 6px 20px rgba(2,6,23,0.25); background: rgba(255,255,255,0.05);}
+
+/* input — increased height & font for comfy typing */
+.input-row{display:flex; gap:8px; align-items:center; padding:12px; border-radius:10px; background: linear-gradient(90deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));}
+.input-row input{flex:1; padding:14px 16px; border-radius:12px; border:1px solid rgba(255,255,255,0.06); background:transparent; color:#eaf6ff; outline:none; font-size:16px; height:46px;}
+.input-row button{padding:10px 16px; background:#2b8cff; color:#fff; border:none; border-radius:10px; cursor:pointer; font-weight:700; box-shadow:0 10px 22px rgba(43,140,255,0.12); font-size:15px;}
+
+/* stocks sidebar slightly narrower */
+.stocks{width:280px; border-radius:14px; padding:12px; background: var(--card-bg); box-shadow:0 10px 30px rgba(2,6,23,0.3); display:flex; flex-direction:column; gap:12px;flex: 0 0 auto;overflow: hidden;}
+.stocks h4{margin:0; color:#f3fbff; font-size:15px}
+.stock-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px; border-radius:10px; background:var(--glass); border:1px solid rgba(255,255,255,0.02);overflow: hidden;}
+.stock-left{display:flex; flex-direction:column; gap:4px; min-width:140px;}
+.symbol{font-weight:700; color:#fff; font-size:14px}
+.price{font-size:13px; color:var(--muted)}
+.spark{width: 100% ;max-width: 120px; height:30px; display:block; border-radius:4px;}
+.updated-note{font-size:12px; color:var(--muted); text-align:center; margin-top:6px}
+
+#user-input::placeholder {
+  color: #94a3b8;   
+  opacity: 1;       
+}
+
+.graph-container {
+  margin-top: 14px;
+}
+
+.graph-img {
+  width: 100%;
+  max-width: 100%;
+  border-radius: 12px;
+  display: block;
+  object-fit: contain;
+}
+
+/* responsive tweaks */
+@media (max-width:1100px){ .stocks{display:none} .left-spacer{display:none} .chat-area{flex:1} }
+@media (max-width:600px){ .wrap{padding:8px} .tab span{display:none} }
+
+/* Compact, clean layout for AI-generated HTML */
+.agent-html-output {
+  white-space: normal !important;
+  line-height: 1.30 !important;
+  font-size: 14px;
+}
+
+/* Apply compact spacing to all nested tags */
+.agent-html-output * {
+  margin: 4px 0 !important;
+  padding: 0 !important;
+  line-height: inherit !important;
+}
+
+/* Headings slightly larger spacing */
+.agent-html-output h1,
+.agent-html-output h2,
+.agent-html-output h3 {
+  margin: 8px 0 !important;
+}
+
+/* Paragraph spacing */
+.agent-html-output p {
+  margin: 4px 0 !important;
+}
+
+/* Lists */
+.agent-html-output ul,
+.agent-html-output ol {
+  margin: 4px 0 4px 16px !important;
+  padding: 0 !important;
+}
+
+/* Tables */
+.agent-html-output table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+}
+
+.agent-html-output th,
+.agent-html-output td {
+  padding: 4px 8px !important;
+  border-bottom: 1px solid rgba(255,255,255,0.15) !important;
+}
+
+/* Remove empty paragraphs */
+.agent-html-output p:empty {
+  display: none !important;
+}
+
+/* Remove double <br> spacing LLM sometimes adds */
+.agent-html-output br + br {
+  display: none !important;
+}
+
+
+</style>
+</head>
+<body>
+  <div class="wrap" role="application">
+
+    <!-- Top Navigation -->
+    <div class="topnav" role="navigation" aria-label="Top navigation">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">SSA</div>
+        <div>
+          <div class="title">Smart Stock Advisor</div>
+          <div style="font-size:12px; color:var(--muted)">Navigate markets with AI</div>
+        </div>
+      </div>
+
+      <div class="nav-spacer"></div>
+
+      <!-- Tabs -->
+      <div class="tabs" role="tablist" aria-label="Main tabs">
+        <div class="tab active" data-tab="home" role="tab" aria-selected="true">Home</div>
+        <div class="tab" data-tab="portfolio" role="tab">Portfolio</div>
+        <div class="tab" data-tab="pricing" role="tab">Pricing</div>
+        <div class="tab" data-tab="settings" role="tab">Settings</div>
+      </div>
+    </div>
+
+    <!-- Main 3-Pane Layout -->
+    <div class="main-layout">
+
+      <!-- Left Pane (Stock Trend) -->
+      <!-- <div id="left-pane" class="side-card">
+        <h2 class="side-title">Stock Trend</h2>
+        <div id="left-pane-graphs"></div>
+      </div> -->
+
+      <!-- Chat Section -->
+      <section class="chat-container chat-area" aria-labelledby="chat-heading">
+        <div class="chat-header">
+          <div>
+            <div class="chat-title" id="chat-heading">Chat</div>
+            <div class="chat-sub">Ask questions and get insights</div>
+          </div>
+        </div>
+
+        <!-- Messages (scrollable) -->
+        <div id="messages" class="messages" aria-live="polite"></div>
+
+        <!-- Input Row -->
+        <div class="input-row" role="form" aria-label="Message input">
+          <input id="user-input" placeholder="Type your message and press Enter..." aria-label="Message input" />
+          <button id="send-btn" aria-label="Send message">Send</button>
+        </div>
+      </section>
+
+      <!-- Right Pane (Live Stocks) -->
+      <aside id="right-pane" class="stocks" aria-label="Live stocks">
+        <h2 class="side-title">Live Stocks</h2>
+        <div id="stock-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div class="updated-note">Updated every 60s</div>
+      </aside>
+
+    </div>
+    <!-- End Main Layout -->
+
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+/* ------------------ DOM refs ------------------ */
+const msgs = document.getElementById('messages');
+const input = document.getElementById('user-input');
+const sendBtn = document.getElementById('send-btn');
+const stockList = document.getElementById('stock-list');
+
+let session_id = null;
+
+/* ------------------ Tabs interaction ------------------ */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    // placeholder: could show different content per tab later
+  });
+});
+
+/* ------------------ messages helpers ------------------ */
+function addUserMessage(text) {
+  const label = document.createElement('div'); label.className = 'label'; label.textContent = 'You';
+  const box = document.createElement('div'); box.className = 'msg user'; box.textContent = text;
+  msgs.appendChild(label); msgs.appendChild(box);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+let currentStock = null; // global variable
+let waitingForStock = false; // flag to track if user is being prompted
+
+async function fetchAndRenderGraph(stockSymbol, parentBox) {
+  try {
+    const res = await fetch(`https://stock-history-api-127454866084.us-central1.run.app/stock-history?symbol=${encodeURIComponent(stockSymbol)}`);
+    if (!res.ok) {
+      console.warn("Graph API failed", res.status);
+      const errMsg = document.createElement("div");
+      errMsg.textContent = "Failed to fetch graph.";
+      parentBox.appendChild(errMsg);
+      return;
+    }
+
+    // Convert the StreamingResponse (PNG) to blob
+    const blob = await res.blob();
+    const imgUrl = URL.createObjectURL(blob);
+
+    const img = document.createElement("img");
+    img.src = imgUrl;
+    img.alt = `Stock Trend for ${stockSymbol}`;
+    img.style.width = "100%";
+    img.style.maxWidth = "400px";
+    img.style.marginTop = "10px";
+    img.style.borderRadius = "8px";
+
+    parentBox.appendChild(img);
+
+  } catch (e) {
+    console.error("Error fetching graph", e);
+    const errMsg = document.createElement("div");
+    errMsg.textContent = "Error fetching graph.";
+    parentBox.appendChild(errMsg);
+  }
+}
+
+
+function addAgentMessage(html, reportUrl,graphUrl = null) {
+  const label = document.createElement('div'); label.className = 'label'; label.textContent = 'Agent';
+  const box = document.createElement('div'); box.className = 'msg agent'; 
+ 
+  const isSummary = html.toLowerCase().includes("summary");
+
+  box.innerHTML = `
+    <div class="agent-html-output">
+      ${html}
+
+      ${isSummary && graphUrl ? `
+        <div class="graph-container">
+          <img src="${graphUrl}" class="graph-img">
+        </div>
+      ` : ''}
+
+      ${reportUrl ? `
+        <a href="${reportUrl}" class="download-btn" target="_blank">
+          Download Report
+        </a>
+      ` : ''}
+    </div>
+  `;
+
+
+  if (reportUrl) {
+    const br = document.createElement('br');
+    const a = document.createElement('a'); a.href = reportUrl; a.className='download-btn'; a.textContent='Download Report'; a.target='_blank';
+    box.appendChild(br); box.appendChild(a);
+  }
+  msgs.appendChild(label); msgs.appendChild(box);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+/* ------------------ send flow ------------------ */
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addUserMessage(text);
+
+  const typing = document.createElement('div'); typing.className='msg agent'; typing.textContent='Please wait.Agent is typing...';
+  msgs.appendChild(typing); msgs.scrollTop = msgs.scrollHeight;
+  
+  try {
+    const res = await fetch('/chat/stream', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ user_input:text, session_id })
+    });
+    const json = await res.json();
+    session_id = json.session_id || session_id;
+    typing.remove();
+    // addAgentMessage((json.response || '').replace(/\n/g,'<br>'), json.report_url);
+    const agentText = (json.response || json.message || json.text || '').toString();
+    addAgentMessage(agentText.replace(/\n/g,'<br>'), json.report_url,"https://storage.googleapis.com/smart-stock-report/report.png");
+  } catch (e) {
+    console.error('chat error', e);
+    typing.remove();
+    addAgentMessage("⚠️ Error contacting agent. Please try again.");
+  }
+}
+
+/* handle enter & click */
+input.addEventListener('keyup', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMessage(); }});
+sendBtn.addEventListener('click', sendMessage);
+window.addEventListener('load', () => { input.focus(); });
+
+/* ------------------ stock panel ------------------ */
+const API_URL = "https://stock-api-127454866084.us-central1.run.app/stock-price";
+const SYMBOLS = ["INFY", "TCS","WIPRO", "HDFCBANK", "RELIANCE","CIPLA","BEL","GRASIM","HCLTECH"];
+const REFRESH_MS = 120000; // 60 seconds
+
+function toNumber(v){ // safely parse possible numeric strings
+  const n = Array.isArray(v) ? v.map(x=>parseFloat(x)) : parseFloat(v);
+  return isNaN(n) ? null : n;
+}
+
+function drawChart(canvas, values, color='#9ad0ff') {
+    const data = values.map(v => Number(v));
+
+    if (canvas.chartInstance) {
+        canvas.chartInstance.destroy();
+    }
+    const chart = new Chart(canvas, {
+        type: 'line',
+        data: {
+            labels: data.map((_, i) => i+1), // simple index labels
+            datasets: [{
+                data: data,
+                borderColor: color,
+                backgroundColor: 'rgba(0,0,0,0)',
+                tension: 0.3,
+                pointRadius: 3,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    enabled: true, // show value on hover
+                    callbacks: {
+                        label: function(context) {
+                            return "₹" + context.raw.toFixed(2);
+                        }
+                    }
+                },
+                legend: { display: false }
+            },
+            scales: {
+                x: { display: false },
+                y: { display: false }
+            },
+            elements: {
+                line: { borderWidth: 2 },
+                point: { hoverBorderWidth: 2 }
+            }
+        }
+    });
+    canvas.chartInstance = chart;
+}
+
+
+function synthHistory(price = 100, points=10){
+  const arr = [];
+  let p = Number(price) || 100;
+  for(let i=0;i<points;i++){
+    p = p + (Math.random()-0.48) * (p*0.004 + 0.2);
+    arr.push(Number(p.toFixed(2)));
+  }
+  return arr;
+}
+
+async function fetchStock(symbol){
+  try {
+    const res = await fetch(`${API_URL}?symbol=${encodeURIComponent(symbol)}`, { cache: "no-store" });
+    if (!res.ok) {
+      console.warn('API non-ok for', symbol, res.status);
+      return null;
+    }
+    const data = await res.json();
+    // normalize numbers:
+    const last_price = parseFloat(data.last_price ?? data.lastPrice ?? data?.price ?? NaN);
+    let preopen = data.preopen_prices ?? data.preOpenMarket ?? data.preOpen ?? [];
+    if (!Array.isArray(preopen)) preopen = [];
+    preopen = preopen.map(x => typeof x === 'object' && x.price ? parseFloat(x.price) : parseFloat(x));
+    return {
+      stock_name: data.stock_name ?? data.info?.companyName ?? symbol,
+      last_price: isNaN(last_price) ? null : last_price,
+      preopen_prices: preopen.filter(x=>!isNaN(x))
+    };
+  } catch (err) {
+    console.error('fetchStock error', symbol, err);
+    return null;
+  }
+}
+
+async function renderStocks(){
+  stockList.innerHTML = '';
+  // fetch in parallel for speed:
+  const promises = SYMBOLS.map(s => fetchStock(s));
+  const results = await Promise.all(promises);
+
+  results.forEach((data, idx) => {
+    const symbol = SYMBOLS[idx];
+    let lastPrice = (data && data.last_price != null) ? data.last_price : null;
+    let preopen = (data && Array.isArray(data.preopen_prices) && data.preopen_prices.length) ? data.preopen_prices : null;
+
+    // If no valid lastPrice, fall back to a synthetic one but show console warning
+    if (lastPrice == null) {
+      console.warn(`No valid last_price for ${symbol}, using synthetic fallback.`);
+      lastPrice = 100 + Math.random() * 50;
+    }
+    if (!preopen || preopen.length === 0) {
+      preopen = synthHistory(lastPrice);
+    }
+
+
+    const row = document.createElement('div'); row.className = 'stock-row';
+    const left = document.createElement('div'); left.className = 'stock-left';
+    const sym = document.createElement('div'); sym.className = 'symbol'; sym.textContent = symbol;
+    const pr = document.createElement('div'); pr.className = 'price'; pr.textContent = '₹' + Number(lastPrice).toFixed(2);
+    left.appendChild(sym); left.appendChild(pr);
+
+    const right = document.createElement('div'); right.style.display='flex'; right.style.alignItems='center';
+    //const canvas = document.createElement('canvas'); canvas.className = 'spark'; canvas.width=120; canvas.height=30;
+    const canvas = document.createElement("canvas"); canvas.width = 120; canvas.height = 40; right.appendChild(canvas); 
+    
+    try {
+        drawChart(canvas, preopen);
+    } catch (e) {
+        console.error("Chart draw error", e);
+    }
+    row.appendChild(left); row.appendChild(right);
+    stockList.appendChild(row);
+
+    // draw sparkline
+    try {
+      drawChart(canvas, preopen);
+    } catch (e) {
+      console.error('Chart draw error', e);
+    }
+  });
+  // debug timestamp
+  console.log('renderStocks completed at', new Date().toLocaleTimeString());
+}
+
+// initial render and periodic refresh
+renderStocks();
+setInterval(renderStocks, REFRESH_MS);
+
+
+</script>
+</body>
+</html>
